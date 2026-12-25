@@ -9,6 +9,8 @@ const errorHandler = require("./middleware/errorHandler");
 
 const projectRoutes = require("./routes/project.routes");
 
+const issueRoutes = require("./routes/issue.routes");
+
 const app = express();
 
 // Security Headers
@@ -50,6 +52,8 @@ app.get("/api/v1/health", (req, res) => {
 app.use("/api/v1/auth", authRoutes);
 
 app.use("/api/v1/projects", projectRoutes);
+
+app.use("/api/v1", issueRoutes);
 
 // Handle unknown routes
 app.use((req, res, next) => {

@@ -1,5 +1,7 @@
 const Project = require("../models/Project");
 const AppError = require("../utils/AppError");
+const mongoose = require("mongoose");
+const Issue = require("../models/Issue");
 
 // Escape special regex characters in search input
 const escapeRegex = (value) => {
@@ -101,17 +103,34 @@ const updateProject = async ({ projectId, ownerId, updates }) => {
 };
 
 // Delete Project
+
 const deleteProject = async ({ projectId, ownerId }) => {
-  const project = await Project.findOneAndDelete({
-    _id: projectId,
-    owner: ownerId,
-  });
+  const session = await mongoose.startSession();
 
-  if (!project) {
-    throw new AppError("Project not found", 404);
+  let deletedProject;
+
+  try {
+    await session.withTransaction(async () => {
+      // Verify ownership and delete the project
+      deletedProject = await Project.findOneAndDelete({
+        _id: projectId,
+        owner: ownerId,
+      }).session(session);
+
+      if (!deletedProject) {
+        throw new AppError("Project not found", 404);
+      }
+
+      // Delete all associated issues
+      await Issue.deleteMany({
+        project: deletedProject._id,
+      }).session(session);
+    });
+
+    return deletedProject;
+  } finally {
+    await session.endSession();
   }
-
-  return project;
 };
 
 module.exports = {
