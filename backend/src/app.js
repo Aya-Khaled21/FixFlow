@@ -13,6 +13,8 @@ const issueRoutes = require("./routes/issue.routes");
 
 const dashboardRoutes = require("./routes/dashboard.routes");
 
+const activityRoutes = require("./routes/activity.routes");
+
 const app = express();
 
 // Security Headers
@@ -58,6 +60,8 @@ app.use("/api/v1/projects", projectRoutes);
 app.use("/api/v1", issueRoutes);
 
 app.use("/api/v1/dashboard", dashboardRoutes);
+
+app.use("/api/v1", activityRoutes);
 
 // Handle unknown routes
 app.use((req, res, next) => {
