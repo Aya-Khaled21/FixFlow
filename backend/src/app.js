@@ -7,6 +7,8 @@ const { rateLimit } = require("express-rate-limit");
 const authRoutes = require("./routes/auth.routes");
 const errorHandler = require("./middleware/errorHandler");
 
+const projectRoutes = require("./routes/project.routes");
+
 const app = express();
 
 // Security Headers
@@ -46,6 +48,8 @@ app.get("/api/v1/health", (req, res) => {
 
 // Authentication Routes
 app.use("/api/v1/auth", authRoutes);
+
+app.use("/api/v1/projects", projectRoutes);
 
 // Handle unknown routes
 app.use((req, res, next) => {
