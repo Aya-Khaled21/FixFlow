@@ -30,6 +30,23 @@ const registerUser = async ({ name, email, password }) => {
   return user;
 };
 
+const loginUser = async ({ email, password }) => {
+  const user = await User.findOne({ email }).select("+passwordHash");
+
+  if (!user) {
+    throw new AppError("Invalid email or password", 401);
+  }
+
+  const isPasswordCorrect = await user.comparePassword(password);
+
+  if (!isPasswordCorrect) {
+    throw new AppError("Invalid email or password", 401);
+  }
+
+  return user;
+};
+
 module.exports = {
   registerUser,
+  loginUser,
 };
