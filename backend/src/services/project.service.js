@@ -2,6 +2,8 @@ const Project = require("../models/Project");
 const AppError = require("../utils/AppError");
 const mongoose = require("mongoose");
 const Issue = require("../models/Issue");
+const Comment = require("../models/Comment");
+const Activity = require("../models/Activity");
 
 // Escape special regex characters in search input
 const escapeRegex = (value) => {
@@ -121,10 +123,31 @@ const deleteProject = async ({ projectId, ownerId }) => {
         throw new AppError("Project not found", 404);
       }
 
-      // Delete all associated issues
-      await Issue.deleteMany({
+      // Get all issue IDs belonging to this project
+      const projectIssues = await Issue.find({
         project: deletedProject._id,
-      }).session(session);
+      })
+        .select("_id")
+        .session(session)
+        .lean();
+
+      const issueIds = projectIssues.map((issue) => issue._id);
+
+      // Delete all comments associated with those issues
+      if (issueIds.length > 0) {
+        await Comment.deleteMany(
+          {
+            issue: { $in: issueIds },
+          },
+          { session },
+        );
+      }
+
+      // Delete all project issues
+      await Issue.deleteMany({ project: deletedProject._id }, { session });
+
+      // Delete all activities belonging to the project
+      await Activity.deleteMany({ project: deletedProject._id }, { session });
     });
 
     return deletedProject;

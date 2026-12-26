@@ -6,6 +6,8 @@ const { isDeepStrictEqual } = require("node:util");
 
 const { recordActivity } = require("./activity.service");
 
+const Comment = require("../models/Comment");
+
 // Escape special regex characters
 const escapeRegex = (value) => {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -393,9 +395,10 @@ const deleteIssue = async ({ issueId, ownerId }) => {
 
   try {
     await session.withTransaction(async () => {
+      // Verify ownership and get the issue
       const currentIssue = await findOwnedIssue(issueId, ownerId, session);
 
-      // Record deletion before removing the issue
+      // Record deletion activity
       await recordActivity(
         {
           project: currentIssue.project,
@@ -412,6 +415,10 @@ const deleteIssue = async ({ issueId, ownerId }) => {
         session,
       );
 
+      // Delete all comments associated with the issue
+      await Comment.deleteMany({ issue: currentIssue._id }, { session });
+
+      // Delete the issue
       const result = await Issue.deleteOne(
         {
           _id: issueId,
